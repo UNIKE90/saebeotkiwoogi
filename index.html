@@ -182,11 +182,12 @@ var KEY="saebeot-v4",NAMES=["새덕이","새북이"],$=function(i){return docume
 var DESC=["새덕이는 감정 표현이 솔직한 오리예요. 스트레스를 쉽게 받거나 때로는 화를 내기도 하지만, 작은 일에도 기뻐하고 신나게 반응해요. 어느 날 갑자기 나는 법을 잊어버렸지만, 다시 나는 법을 배우기 위해 씩씩하게 도전하고 있답니다.","새북이는 조용하고 소심한 성격을 가진 거북이예요. 자신의 생각이나 의견을 표현할 때 망설이기도 하고, 불편한 상황에서는 등껍질 속에 숨고 싶어 해요. 하지만 자신이 맡은 일은 쉽게 포기하지 않고 꾸준히 노력해요. 느리더라도 자신만의 속도로 한 걸음씩 나아가는 친구랍니다."];
 var CC={"소통":"#3b8ee8","생활":"#e8683a","탐색":"#2fb37a","참여":"#8b5cf0","내 업무":"#c99700"};
 var ST={"소통":[2,0,8],"생활":[8,0,2],"탐색":[2,8,0],"참여":[3,3,5],"내 업무":[3,5,2]};
-var MIS=[],UID=localStorage.getItem("sb-id")||"";
+var MIS=[],MINE=[],UID=localStorage.getItem("sb-id")||"";
 function syncReq(){
-  var ids={};MIS.forEach(function(r){ids[r.id]=1});
+  var ids={};MIS.concat(MINE).forEach(function(r){ids[r.id]=1});
   s.dn=s.dn||{};
   s.m=s.m.filter(function(x){return !x.req||x.c||ids[x.id]});
+  MINE.forEach(function(r){if(!s.dn[r.id]&&!s.m.some(function(x){return x.id==r.id}))s.m.push({id:r.id,k:r.k,t:r.t,d:r.d,p:r.p,c:false,req:1,lv:0})});
   MIS.forEach(function(r){if(r.lv<=s.lv&&!s.dn[r.id]&&!s.m.some(function(x){return x.id==r.id}))s.m.push({id:r.id,k:r.k,t:r.t,d:r.d,p:r.p,c:false,req:1,lv:r.lv})});
   s.m.sort(function(a,b){return (b.req?1:0)-(a.req?1:0)||(a.lv||0)-(b.lv||0)})
 }
@@ -562,7 +563,7 @@ cm=new Date();cm.setDate(1);sd=dk();
 $("pm").onclick=function(){cm=new Date(cm.getFullYear(),cm.getMonth()-1,1);rlog()};
 $("nx").onclick=function(){cm=new Date(cm.getFullYear(),cm.getMonth()+1,1);rlog()};
 function apply(st){s=Object.assign(fresh(),st||{});if(s.day!=today()||!s.m.length)newDay();else syncReq()}
-function start(j){MIS=j.missions||[];apply(j.state);$("auth").style.display="none";$("un").textContent=UN||"";
+function start(j){MIS=j.missions||[];MINE=j.mine||[];apply(j.state);$("auth").style.display="none";$("un").textContent=UN||"";
   if(s.pick==null){render();showPick()}else{greet();render()}fillMood();rrank(true)}
 function setMode(m){mode=m;$("tl").classList.toggle("on",m=="login");$("ts").classList.toggle("on",m=="signup");$("ago").textContent=m=="login"?"로그인":"회원가입";$("aer").textContent=""}
 $("tl").onclick=function(){setMode("login")};$("ts").onclick=function(){setMode("signup")};
@@ -572,8 +573,10 @@ $("af").onsubmit=function(e){e.preventDefault();var b=$("ap").value;
   $("aer").textContent="";
   api("POST","/api/auth",{action:mode,username:$("au").value,birth:b}).then(function(j){TOK=j.token;UN=j.name;UID=j.id;localStorage.setItem("sb-tok",TOK);localStorage.setItem("sb-un",UN);localStorage.setItem("sb-id",UID);localStorage.setItem("sb-last",UN);return api("GET","/api/game")}).then(start).catch(function(x){$("aer").textContent=(x&&x.error)||"잠시 후 다시 시도해 주세요"})};
 $("out").onclick=function(){localStorage.removeItem("sb-tok");localStorage.removeItem("sb-un");localStorage.removeItem("sb-id");location.reload()};
+var mAt=Date.now();
+function refreshM(){if(!TOK||!s||s.pick==null||Date.now()-mAt<300000)return;mAt=Date.now();api("GET","/api/game?m=1").then(function(j){MIS=j.missions||[];MINE=j.mine||[];syncReq();render()}).catch(function(){})}
 function dayCheck(){if(s&&s.pick!=null&&s.day!=today()){newDay();render()}}
-setInterval(dayCheck,60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)dayCheck()});
+setInterval(dayCheck,60000);document.addEventListener("visibilitychange",function(){if(!document.hidden){dayCheck();refreshM()}});
 $("au").value=localStorage.getItem("sb-last")||"";
 if(TOK)api("GET","/api/game").then(start).catch(function(){$("auth").style.display="flex"});else $("auth").style.display="flex";
 </script></body></html>

@@ -25,7 +25,14 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;gap:8px;align-items:center
 <div class="row"><input type="text" id="d" maxlength="120" placeholder="설명 (선택)"></div>
 <div class="row"><label>점수 <input type="number" id="p" value="20" min="1" max="100" style="width:80px"></label>
 <label>열리는 레벨 <input type="number" id="lv" value="1" min="1" max="141" style="width:80px"></label><button id="add">추가</button></div></div>
-<div class="card"><h2>📋 미션 목록</h2><ul id="ml"></ul></div>
+<div class="card"><h2>🎯 개인 미션 주기</h2>
+<p style="margin:0 0 8px;font-size:14px;color:#666">고른 한 사람에게만 보이는 미션이에요. 점수는 직접 정해요. (캐릭터를 고른 가입자만 나와요)</p>
+<div class="row"><select id="gu"><option value="">받을 사람 선택</option></select></div>
+<div class="row"><select id="gk"><option>소통</option><option>생활</option><option>탐색</option><option>참여</option></select><input type="text" id="gt" maxlength="40" placeholder="미션 이름"></div>
+<div class="row"><input type="text" id="gd" maxlength="100" placeholder="설명 (선택)"></div>
+<div class="row"><label>점수 <input type="number" id="gp" value="20" min="1" max="100" style="width:80px"></label><button id="give">이 사람에게 주기</button></div>
+<ul id="gl"></ul></div>
+<div class="card"><h2>📋 전체 미션 목록</h2><ul id="ml"></ul></div>
 <div class="card"><h2>👥 가입자 (랭킹 기준)</h2><p style="margin:0 0 8px;font-size:14px;color:#666">기록을 삭제하면 그 계정은 로그인할 수 없고, 같은 이름·생년월일로 다시 가입할 수 있어요.</p><ul id="ul"></ul></div>
 <div id="msg"></div>
 </div>
@@ -33,7 +40,8 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;gap:8px;align-items:center
 <script>
 var K=sessionStorage.getItem("ak")||"",$=function(i){return document.getElementById(i)};
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-function call(body){return fetch("/api/admin",{method:body?"POST":"GET",headers:{"Content-Type":"application/json","x-admin-key":K},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw j;return j})})}
+var CU="";
+function call(body){if(body)body.uid=CU;return fetch("/api/admin"+(body?"":"?uid="+encodeURIComponent(CU)),{method:body?"POST":"GET",headers:{"Content-Type":"application/json","x-admin-key":K},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw j;return j})})}
 function show(j){
   $("login").hidden=true;$("panel").hidden=false;$("msg").textContent="";
   var ml=$("ml");ml.innerHTML="";
@@ -41,6 +49,12 @@ function show(j){
   j.missions.forEach(function(m){var li=el("li"),b=el("div","t");b.appendChild(el("b","",m.t));b.appendChild(el("small","",m.k+" · "+m.p+"점"+(m.d?" · "+m.d:"")));
     li.appendChild(el("span","lv","Lv."+m.lv));li.appendChild(b);
     var x=el("button","d","삭제");x.onclick=function(){if(confirm("'"+m.t+"' 미션을 삭제할까요?\n아직 완료하지 않은 사람의 목록에서도 사라져요."))run({action:"del",id:m.id})};li.appendChild(x);ml.appendChild(li)});
+  var gu=$("gu");gu.innerHTML="";var o0=el("option","","받을 사람 선택");o0.value="";gu.appendChild(o0);
+  j.users.forEach(function(u){var o=el("option","",u.n+" ("+u.sc+"점)");o.value=u.id;if(u.id==CU)o.selected=true;gu.appendChild(o)});
+  var gl=$("gl");gl.innerHTML="";
+  if(CU&&!(j.gives||[]).length)gl.appendChild(el("li","","이 사람에게 준 미션이 없어요."));
+  (j.gives||[]).forEach(function(g){var li=el("li"),b=el("div","t");b.appendChild(el("b","",g.t));b.appendChild(el("small","",g.k+" · "+g.p+"점"));li.appendChild(b);
+    var x=el("button","d","삭제");x.onclick=function(){if(confirm("'"+g.t+"' 미션을 회수할까요?"))run({action:"ungive",id:g.id})};li.appendChild(x);gl.appendChild(li)});
   var ul=$("ul");ul.innerHTML="";
   if(!j.users.length)ul.appendChild(el("li","","아직 없어요."));
   j.users.forEach(function(u){var li=el("li"),b=el("div","t");b.appendChild(el("b","",u.n));b.appendChild(el("small","",u.sc+"점"));li.appendChild(b);
@@ -49,6 +63,9 @@ function show(j){
 function err(x){$("msg").textContent=(x&&x.error)||"요청에 실패했어요.";$("msg").hidden=false}
 function run(b){call(b).then(show).catch(err)}
 function enter(){K=$("key").value||K;call().then(function(j){sessionStorage.setItem("ak",K);show(j)}).catch(function(x){sessionStorage.removeItem("ak");$("panel").hidden=true;$("login").hidden=false;alert((x&&x.error)||"실패했어요")})}
+$("gu").onchange=function(){CU=this.value;call().then(show).catch(err)};
+$("give").onclick=function(){if(!CU){$("msg").textContent="받을 사람을 먼저 골라 주세요.";return}var t=$("gt").value.trim();if(!t){$("msg").textContent="미션 이름을 적어 주세요.";return}
+  run({action:"give",k:$("gk").value,t:t,d:$("gd").value,p:+$("gp").value});$("gt").value="";$("gd").value=""};
 $("go").onclick=enter;$("key").onkeydown=function(e){if(e.key=="Enter")enter()};
 $("add").onclick=function(){var t=$("t").value.trim();if(!t){$("msg").textContent="미션 이름을 적어 주세요.";return}
   run({action:"add",k:$("k").value,t:t,d:$("d").value,p:+$("p").value,lv:+$("lv").value});$("t").value="";$("d").value=""};

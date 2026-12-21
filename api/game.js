@@ -27,8 +27,23 @@ module.exports = async (req, res) => {
     if (!me) return res.status(401).json({ error: "login" });
     const sk = "state:" + me.uid;
 
+    // 개인에게 지정된 미션 (이미 끝나서 하루가 지난 것은 목록에서 정리)
+    const mineOf = async (st) => {
+      let mine = (await redis.get("assign:" + me.uid)) || [];
+      if (st && st.dn && mine.length) {
+        const keep = mine.filter((x) => !st.dn[x.id]);
+        if (keep.length !== mine.length) { mine = keep; await redis.set("assign:" + me.uid, mine); }
+      }
+      return mine;
+    };
+
+    if (req.method === "GET" && req.query && req.query.m) {
+      return res.status(200).json({ missions: await getMissions(), mine: await mineOf(await redis.get(sk)) });
+    }
+
     if (req.method === "GET") {
-      return res.status(200).json({ state: (await redis.get(sk)) || null, missions: await getMissions() });
+      const st = (await redis.get(sk)) || null;
+      return res.status(200).json({ state: st, missions: await getMissions(), mine: await mineOf(st) });
     }
 
     if (req.method === "PUT") {
