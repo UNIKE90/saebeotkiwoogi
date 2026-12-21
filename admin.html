@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>새벗 어드벤처 · 관리자</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#f4f1ea;color:#2b2b2b;padding:16px}
+main{max-width:760px;margin:0 auto;display:grid;gap:14px}.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 8px #0001}
+h1,h2{margin:0 0 10px}h2{font-size:17px}input,select,button{font:inherit;padding:9px 11px;border:1px solid #ccc;border-radius:10px}
+button{cursor:pointer;background:#2fb37a;color:#fff;border:0}button.d{background:#d6336c}button.g{background:#888}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.row input[type=text]{flex:1;min-width:140px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #eee}li .t{flex:1;word-break:break-all}li small{color:#777;display:block}
+#msg{color:#d6336c;min-height:20px}.lv{background:#ffe08a;border-radius:8px;padding:2px 8px;font-size:13px;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<div class="card" id="login"><h1>🔧 관리자</h1><div class="row"><input type="password" id="key" placeholder="관리자 키 (ADMIN_KEY)"><button id="go">들어가기</button></div></div>
+<div id="panel" hidden>
+<div class="card"><h2>➕ 미션 추가</h2>
+<div class="row"><select id="k"><option>소통</option><option>생활</option><option>탐색</option><option>참여</option></select>
+<input type="text" id="t" maxlength="40" placeholder="미션 이름"></div>
+<div class="row"><input type="text" id="d" maxlength="120" placeholder="설명 (선택)"></div>
+<div class="row"><label>점수 <input type="number" id="p" value="20" min="1" max="100" style="width:80px"></label>
+<label>열리는 레벨 <input type="number" id="lv" value="1" min="1" max="141" style="width:80px"></label><button id="add">추가</button></div></div>
+<div class="card"><h2>📋 미션 목록</h2><ul id="ml"></ul></div>
+<div class="card"><h2>👥 가입자 (랭킹 기준)</h2><p style="margin:0 0 8px;font-size:14px;color:#666">기록을 삭제하면 그 계정은 로그인할 수 없고, 같은 이름·생년월일로 다시 가입할 수 있어요.</p><ul id="ul"></ul></div>
+<div id="msg"></div>
+</div>
+</main>
+<script>
+var K=sessionStorage.getItem("ak")||"",$=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function call(body){return fetch("/api/admin",{method:body?"POST":"GET",headers:{"Content-Type":"application/json","x-admin-key":K},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw j;return j})})}
+function show(j){
+  $("login").hidden=true;$("panel").hidden=false;$("msg").textContent="";
+  var ml=$("ml");ml.innerHTML="";
+  if(!j.missions.length)ml.appendChild(el("li","","등록된 미션이 없어요."));
+  j.missions.forEach(function(m){var li=el("li"),b=el("div","t");b.appendChild(el("b","",m.t));b.appendChild(el("small","",m.k+" · "+m.p+"점"+(m.d?" · "+m.d:"")));
+    li.appendChild(el("span","lv","Lv."+m.lv));li.appendChild(b);
+    var x=el("button","d","삭제");x.onclick=function(){if(confirm("'"+m.t+"' 미션을 삭제할까요?\n아직 완료하지 않은 사람의 목록에서도 사라져요."))run({action:"del",id:m.id})};li.appendChild(x);ml.appendChild(li)});
+  var ul=$("ul");ul.innerHTML="";
+  if(!j.users.length)ul.appendChild(el("li","","아직 없어요."));
+  j.users.forEach(function(u){var li=el("li"),b=el("div","t");b.appendChild(el("b","",u.n));b.appendChild(el("small","",u.sc+"점"));li.appendChild(b);
+    var x=el("button","d","기록 삭제");x.onclick=function(){if(confirm("'"+u.n+"'의 계정과 모든 기록을 삭제할까요? 되돌릴 수 없어요."))run({action:"deluser",id:u.id})};li.appendChild(x);ul.appendChild(li)})
+}
+function err(x){$("msg").textContent=(x&&x.error)||"요청에 실패했어요.";$("msg").hidden=false}
+function run(b){call(b).then(show).catch(err)}
+function enter(){K=$("key").value||K;call().then(function(j){sessionStorage.setItem("ak",K);show(j)}).catch(function(x){sessionStorage.removeItem("ak");$("panel").hidden=true;$("login").hidden=false;alert((x&&x.error)||"실패했어요")})}
+$("go").onclick=enter;$("key").onkeydown=function(e){if(e.key=="Enter")enter()};
+$("add").onclick=function(){var t=$("t").value.trim();if(!t){$("msg").textContent="미션 이름을 적어 주세요.";return}
+  run({action:"add",k:$("k").value,t:t,d:$("d").value,p:+$("p").value,lv:+$("lv").value});$("t").value="";$("d").value=""};
+if(K)enter();
+</script>
+</body>
+</html>
