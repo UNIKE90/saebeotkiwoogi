@@ -132,13 +132,17 @@ nav{gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));background
 .dx.lock svg{filter:brightness(0);opacity:.25}.dx.lock{opacity:.85}
 .dx small{line-height:1.4}
 #st-art svg{width:220px;height:220px}#st-tx{word-break:keep-all}
-.au{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(var(--sky1),var(--sky2))}
-.au form{width:100%;max-width:340px;display:grid;gap:10px;text-align:center}.au h1{margin:0}
-.au .tb2{display:flex;gap:8px;justify-content:center}.au .pill.on{background:var(--g);border-color:#1f9a66;color:#fff}
-.au input{font:inherit;font-size:17px;padding:11px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bub);color:var(--ink);text-align:center}
+.lo #app{display:none}
+.au{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:9999;display:none;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;background:linear-gradient(var(--sky1),var(--sky2))}
+.au form{display:block;width:100%;max-width:340px;margin:8vh auto 24px;text-align:center}.au h1{margin:0 0 10px}
+.au form>*{display:block;width:100%;max-width:100%;min-width:0;margin:0 0 10px}
+.au .sb{font-size:14px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;margin-bottom:12px}
+.au .tb2{display:flex;gap:8px}.au .tb2 .pill{flex:1 1 0;min-width:0;padding:9px 8px}.au .pill.on{background:var(--g);border-color:#1f9a66;color:#fff}
+.au input{font:inherit;font-size:16px;padding:11px 12px;border:2px solid var(--line);border-radius:14px;background:var(--bub);color:var(--ink);text-align:center}
+.au .add{margin-bottom:0}#aer{overflow-wrap:anywhere;margin-bottom:6px}
 #aer{color:#d6336c;font-size:14px;min-height:18px}#un{font-size:13px;color:var(--sub);align-self:center}
 </style></head>
-<body><div class="au" id="auth"><form id="af"><h1>🐢 <em>새벗 어드벤처</em></h1><p class="sb">이름과 생년월일 6자리로 로그인해요.<br>점수와 레벨이 저장되고 랭킹에 올라가요!</p><div class="tb2"><button type="button" class="pill on" id="tl">로그인</button><button type="button" class="pill" id="ts">회원가입</button></div><input id="au" placeholder="이름 (2~12자)" maxlength="12" autocomplete="off"><input id="ap" placeholder="생년월일 6자리 (예: 050312)" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off"><div id="aer"></div><button class="add" id="ago">로그인</button></form></div><div id="app">
+<body class="lo"><div class="au" id="auth"><form id="af"><h1>🐢 <em>새벗 어드벤처</em></h1><p class="sb">이름과 생년월일 6자리로 로그인해요.<br>점수와 레벨이 저장되고 랭킹에 올라가요!</p><div class="tb2"><button type="button" class="pill on" id="tl">로그인</button><button type="button" class="pill" id="ts">회원가입</button></div><input id="au" size="1" placeholder="이름 (2~12자)" maxlength="12" autocomplete="off"><input id="ap" size="1" placeholder="생년월일 6자리 (예: 050312)" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off"><div id="aer"></div><button class="add" id="ago">로그인</button></form></div><div id="app">
 <header class="top">
 <div class="brand"><div id="mini"></div><div><h1><span id="tn"></span><span id="tw">와</span> 함께하는<br><em>새벗 어드벤처</em>!</h1><p>미션을 완료하며 성장해보세요!</p></div></div>
 <div class="tools"><span id="un"></span><button class="pill" id="out">로그아웃</button><button class="pill y" id="snd"></button></div>
@@ -563,7 +567,7 @@ cm=new Date();cm.setDate(1);sd=dk();
 $("pm").onclick=function(){cm=new Date(cm.getFullYear(),cm.getMonth()-1,1);rlog()};
 $("nx").onclick=function(){cm=new Date(cm.getFullYear(),cm.getMonth()+1,1);rlog()};
 function apply(st){s=Object.assign(fresh(),st||{});if(s.day!=today()||!s.m.length)newDay();else syncReq()}
-function start(j){MIS=j.missions||[];MINE=j.mine||[];apply(j.state);$("auth").style.display="none";$("un").textContent=UN||"";
+function start(j){document.body.classList.remove("lo");MIS=j.missions||[];MINE=j.mine||[];apply(j.state);$("auth").style.display="none";$("un").textContent=UN||"";
   if(s.pick==null){render();showPick()}else{greet();render()}fillMood();rrank(true)}
 function setMode(m){mode=m;$("tl").classList.toggle("on",m=="login");$("ts").classList.toggle("on",m=="signup");$("ago").textContent=m=="login"?"로그인":"회원가입";$("aer").textContent=""}
 $("tl").onclick=function(){setMode("login")};$("ts").onclick=function(){setMode("signup")};
@@ -578,5 +582,5 @@ function refreshM(){if(!TOK||!s||s.pick==null||Date.now()-mAt<300000)return;mAt=
 function dayCheck(){if(s&&s.pick!=null&&s.day!=today()){newDay();render()}}
 setInterval(dayCheck,60000);document.addEventListener("visibilitychange",function(){if(!document.hidden){dayCheck();refreshM()}});
 $("au").value=localStorage.getItem("sb-last")||"";
-if(TOK)api("GET","/api/game").then(start).catch(function(){$("auth").style.display="flex"});else $("auth").style.display="flex";
+if(TOK)api("GET","/api/game").then(start).catch(function(){$("auth").style.display="block"});else $("auth").style.display="block";
 </script></body></html>
